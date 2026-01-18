@@ -1,0 +1,37 @@
+name: self-hosted-decrypt-run
+on:
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Decrypt (GPG) to temp
+        if: ${{ secrets.DNA_GPG_PASSPHRASE != '' }}
+        env:
+          PASSPHRASE: ${{ secrets.DNA_GPG_PASSPHRASE }}
+        run: |
+          mkdir -p tmp
+          echo "$PASSPHRASE" | gpg --batch --yes --passphrase-fd 0 --output tmp/me_dna.txt --decrypt data/me_dna.txt.gpg
+      - name: Decrypt (age) to temp
+        if: ${{ secrets.DNA_AGE_PASSPHRASE != '' }}
+        env:
+          PASSPHRASE: ${{ secrets.DNA_AGE_PASSPHRASE }}
+        run: |
+          mkdir -p tmp
+          echo "$PASSPHRASE" | age -d -o tmp/me_dna.txt data/me_dna.txt.age
+      - name: Run local analysis
+        run: |
+          python scripts/dna_to_hash.py tmp/me_dna.txt demo-salt --json-out artifacts/meta.json
+          python scripts/simulate_from_hash.py --from-file tmp/me_dna.txt --out artifacts/sim.json
+      - name: Cleanup plaintext
+        if: always()
+        run: rm -rf tmp
+      - name: Upload artifacts (safe only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: derived-artifacts
+          path: artifacts/**

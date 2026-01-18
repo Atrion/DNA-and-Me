@@ -1,0 +1,19 @@
+name: dns-cloudflare-txt
+on:
+  workflow_dispatch:
+    inputs:
+      name: { description: 'Record name (e.g., dna.example.org)', required: true }
+      content: { description: 'TXT content (e.g., tag=...)', required: true }
+jobs:
+  upsert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Upsert TXT
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+        run: |
+          bash scripts/dns/cloudflare_upsert_txt.sh "${{ inputs.name }}" "${{ inputs.content }}"

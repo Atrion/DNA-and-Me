@@ -1,0 +1,49 @@
+name: qc-pca
+on:
+  workflow_dispatch:
+    inputs:
+      run_mode:
+        description: "local|ci"
+        required: true
+        default: "local"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qc_pca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt (CI mode)
+        if: ${{ github.event.inputs.run_mode == 'ci' }}
+        env:
+          SOPS_AGE_KEY: ${{ secrets.AGE_PRIVATE_KEY }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          curl -sSL https://github.com/getsops/sops/releases/latest/download/sops-linux-amd64 -o sops && chmod +x sops && sudo mv sops /usr/local/bin/
+          find data -type f -name '*.enc' -print0 | xargs -0 -I{} sh -c 'sops -d "{}" > "${{}%.*}"'
+      - name: Micromamba
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: env/env.yml
+          cache-environment: true
+          cache-downloads: true
+      - name: Convert if needed (23andMe)
+        shell: bash -l {0}
+        run: |
+          if [ -f data/23andme.txt ]; then
+            mkdir -p out
+            plink --23file data/23andme.txt --make-bed --out out/23andme
+          fi
+      - name: QC
+        shell: bash -l {0}
+        run: |
+          if [ -f out/23andme.bed ]; then
+            bash scripts/qc_panel.sh out/23andme
+          fi
+      - name: PCA
+        shell: bash -l {0}
+        run: |
+          if [ -f out/23andme.bed ]; then
+            bash scripts/pca_1000g.sh out/23andme
+          fi

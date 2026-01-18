@@ -1,0 +1,22 @@
+name: security-hygiene
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: git-secrets (prevent accidental key commits)
+        run: |
+          sudo apt-get update && sudo apt-get install -y make
+          git clone https://github.com/awslabs/git-secrets.git
+          sudo make -C git-secrets install
+          git secrets --install
+          git secrets --register-aws --global || true
+          git secrets --scan

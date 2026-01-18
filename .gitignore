@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.mamba/
+.micromamba/
+.env
+.DS_Store
+# Keep decrypted data/results out of git by default
+data/*.txt
+data/*.tsv
+data/*.vcf.gz
+data/*.vcf.gz.tbi
+out/
+notebooks/.ipynb_checkpoints/
+# SOPS temp
+*.dec

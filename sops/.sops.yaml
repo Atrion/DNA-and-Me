@@ -1,0 +1,3 @@
+creation_rules:
+  - path_regex: ^(data|out)/.*$
+    age: ["age1REPLACE_ME_WITH_YOUR_PUBLIC_RECIPIENTKEYXXXXXXXXXXXXXXX"]
